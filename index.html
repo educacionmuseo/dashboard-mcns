@@ -383,7 +383,26 @@
                 let sumAECC = activas.aecc ? f3Total.reduce((s, d) => s + d.AECC, 0) : 0;
                 let sumOA = activas.oa ? f3Total.reduce((s, d) => s + d.OA, 0) : 0;
                 let sumRef = activas.ref ? f3Total.reduce((s, d) => s + d.REF, 0) : 0;
-                let sumSem = activas.semilleros ? f3Total.reduce((s, d) => s + d.SEM, 0) : 0;
+                let sumSem = 0;
+                if (activas.semilleros) {
+                    if (anioElegido === "TODOS") {
+                        // Halla el máximo de cada año que tenga registros (> 0)
+                        let maxPorAnio = {};
+                        f3Total.forEach(d => {
+                            if (d.SEM > 0) {
+                                maxPorAnio[d.ANIO] = Math.max(maxPorAnio[d.ANIO] || 0, d.SEM);
+                            }
+                        });
+                        let valoresMaximos = Object.values(maxPorAnio);
+                        // Calcula el promedio de esos máximos anuales (redondeado a entero)
+                        sumSem = valoresMaximos.length > 0
+                            ? Math.round(valoresMaximos.reduce((a, b) => a + b, 0) / valoresMaximos.length)
+                            : 0;
+                    } else {
+                        // Muestra únicamente el valor máximo alcanzado en el año seleccionado
+                        sumSem = f3Total.reduce((max, d) => Math.max(max, d.SEM), 0);
+                    }
+                }
 
                 let sumGeneral = sumComentadasPuras + sumLibres + sumInauguraciones + sumAECC + sumOA + sumRef + sumSem;
 
