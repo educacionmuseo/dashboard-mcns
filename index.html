@@ -525,7 +525,9 @@
             datosMapear.forEach(d => {
                 if (filtrosGlobales.comuna && d.COMUNA !== filtrosGlobales.comuna) return;
                 if (!isNaN(d.LAT) && !isNaN(d.LON)) {
-                    let llave = d.LAT + "_" + d.LON + "_" + d.INSTITUCION;
+                    let latNorm = d.LAT.toFixed(4);
+                    let lonNorm = d.LON.toFixed(4);
+                    let llave = latNorm + "_" + lonNorm + "_" + d.INSTITUCION;
                     if (!agrupacion[llave]) agrupacion[llave] = { lat: d.LAT, lon: d.LON, inst: d.INSTITUCION, com: d.COMUNA, sum: 0 };
                     agrupacion[llave].sum += d.ASISTENTES;
                 }
