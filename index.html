@@ -422,15 +422,21 @@
                 document.getElementById('bloqueModuloComentadas').style.display = activas.comentadas ? 'block' : 'none';
                 document.getElementById('bloqueModuloLibres').style.display = activas.libres ? 'block' : 'none';
 
-                let etiquetasEco = []; let valoresEco = []; let coloresEco = [];
-                if(activas.comentadas) { etiquetasEco.push('Visitas Comentadas'); valoresEco.push(sumComentadasPuras); coloresEco.push(colorCom); }
-                if(activas.libres) { etiquetasEco.push('Recorridos Libres'); valoresEco.push(sumLibres); coloresEco.push(colorLib); }
-                if(activas.inauguraciones) { etiquetasEco.push('Inauguraciones'); valoresEco.push(sumInauguraciones); coloresEco.push(colorInaug); }
-                if(activas.aecc) { etiquetasEco.push('Eventos AECC'); valoresEco.push(sumAECC); coloresEco.push(colorAECC); }
-                if(activas.oa) { etiquetasEco.push('Visitas, Actividades y Eventos OA'); valoresEco.push(sumOA); coloresEco.push(colorOA); }
-                if(activas.ref) { etiquetasEco.push('Visitas Referencia'); valoresEco.push(sumRef); coloresEco.push(colorRef); }
-                if(activas.semilleros) { etiquetasEco.push('Semilleros'); valoresEco.push(sumSem); coloresEco.push(colorSem); }
-                
+                let itemsEco = [];
+                if(activas.comentadas) itemsEco.push({ etiqueta: 'Visitas Comentadas', valor: sumComentadasPuras, color: colorCom });
+                if(activas.libres) itemsEco.push({ etiqueta: 'Recorridos Libres', valor: sumLibres, color: colorLib });
+                if(activas.inauguraciones) itemsEco.push({ etiqueta: 'Inauguraciones', valor: sumInauguraciones, color: colorInaug });
+                if(activas.aecc) itemsEco.push({ etiqueta: 'Eventos AECC', valor: sumAECC, color: colorAECC });
+                if(activas.oa) itemsEco.push({ etiqueta: 'Visitas, Actividades y Eventos OA', valor: sumOA, color: colorOA });
+                if(activas.ref) itemsEco.push({ etiqueta: 'Visitas Referencia', valor: sumRef, color: colorRef });
+                if(activas.semilleros) itemsEco.push({ etiqueta: 'Semilleros', valor: sumSem, color: colorSem });
+
+                itemsEco.sort((a, b) => b.valor - a.valor);
+
+                let etiquetasEco = itemsEco.map(i => i.etiqueta);
+                let valoresEco = itemsEco.map(i => i.valor);
+                let coloresEco = itemsEco.map(i => i.color);
+
                 actualizarGraficoConfig('ecosistema', 'chartEcosistema', 'bar', etiquetasEco, [{ data: valoresEco, backgroundColor: coloresEco, borderRadius: 4 }], false, null, false, true);
 
                 let opBarras = { barPercentage: 0.95, categoryPercentage: 0.95, borderRadius: 3 };
