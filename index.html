@@ -552,6 +552,8 @@
                     let coloresCom = labelsCom.map(e => (filtrosGlobales.comuna && filtrosGlobales.comuna !== e) ? '#e0e0e0' : obtenerColorTerritorioBase(e));
                     actualizarGraficoHorizontalScroll('comuna', 'chartComuna', 'wrapperComuna', labelsCom, labelsCom.map(e => comMap[e]), coloresCom, 'Asistentes', manejarClicFiltro('comuna'));
                     actualizarMapaGeorreferenciado(f1Territorio);
+                } else {
+                    registrosFiltradosActuales = [];
                 }
 
                 if (activas.libres) {
