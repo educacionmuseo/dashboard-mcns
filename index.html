@@ -312,6 +312,7 @@
                 for (let k in fila) { if (k.trim() === 'M') mVal = parseInt(fila[k]) || 0; if (k.trim() === 'F') fVal = parseInt(fila[k]) || 0; }
                 let descriptor = fila['DESCRIPTOR DE GRUPO'] ? String(fila['DESCRIPTOR DE GRUPO']).trim() : 'Sin Registro';
                 let esInauguracion = descriptor.toLowerCase().includes('inauguraci');
+                let esActividadExterna = descriptor.toLowerCase().includes('actividad externa');
                 let latStr = String(fila['LATITUD'] || '').replace(',', '.'); let lonStr = String(fila['LONGITUD'] || '').replace(',', '.');
                 return {
                     FECHA_STR: fila['FECHA'] ? String(fila['FECHA']).trim() : '',
@@ -323,7 +324,7 @@
                     COMUNA: fila['Comuna'] ? String(fila['Comuna']).trim() : 'Sin Registro',
                     INSTITUCION: fila['INSTITUCIÓN U ORGANIZACIÓN'] ? String(fila['INSTITUCIÓN U ORGANIZACIÓN']).trim() : 'Institución No Especificada',
                     LAT: parseFloat(latStr), LON: parseFloat(lonStr),
-                    DESCRIPTOR: descriptor, ES_INAUGURACION: esInauguracion
+                    DESCRIPTOR: descriptor, ES_INAUGURACION: esInauguracion, ES_ACTIVIDAD_EXTERNA: esActividadExterna
                 };
             }).filter(d => d.ASISTENTES > 0 || d.GRUPOS > 0);
 
@@ -437,7 +438,7 @@
                     f3Total = f3Total.filter(d => d.MES_LIMPIO === filtrosGlobales.mes);
                 }
 
-                let sumComentadasPuras = activas.comentadas ? f1Total.filter(d => !d.ES_INAUGURACION).reduce((s, d) => s + d.ASISTENTES, 0) : 0;
+                let sumComentadasPuras = activas.comentadas ? f1Total.filter(d => !d.ES_INAUGURACION && !d.ES_ACTIVIDAD_EXTERNA).reduce((s, d) => s + d.ASISTENTES, 0) : 0;
                 let sumInauguraciones = activas.inauguraciones ? f1Total.filter(d => d.ES_INAUGURACION).reduce((s, d) => s + d.ASISTENTES, 0) : 0;
                 let sumLibres = activas.libres ? f2Total.reduce((s, d) => s + d.VISITAS_LIBRES, 0) : 0;
                 let sumAECC = activas.aecc ? f3Total.reduce((s, d) => s + d.AECC, 0) : 0;
@@ -501,8 +502,8 @@
 
                 let opBarras = { barPercentage: 0.95, categoryPercentage: 0.95, borderRadius: 3 };
                 let datasetsMensuales = [];
-                
-                if(activas.comentadas) datasetsMensuales.push({ label: 'Visitas Comentadas', data: mesesOrden.map(m => f1Base.filter(d => !d.ES_INAUGURACION && d.MES_LIMPIO === m).reduce((s, d) => s + d.ASISTENTES, 0)), backgroundColor: colorCom, ...opBarras });
+
+                if(activas.comentadas) datasetsMensuales.push({ label: 'Visitas Comentadas', data: mesesOrden.map(m => f1Base.filter(d => !d.ES_INAUGURACION && !d.ES_ACTIVIDAD_EXTERNA && d.MES_LIMPIO === m).reduce((s, d) => s + d.ASISTENTES, 0)), backgroundColor: colorCom, ...opBarras });
                 if(activas.libres) datasetsMensuales.push({ label: 'Recorridos Libres', data: mesesOrden.map(m => f2Base.filter(d => d.MES_LIMPIO === m).reduce((s, d) => s + d.VISITAS_LIBRES, 0)), backgroundColor: colorLib, ...opBarras });
                 if(activas.inauguraciones) datasetsMensuales.push({ label: 'Inauguraciones', data: mesesOrden.map(m => f1Base.filter(d => d.ES_INAUGURACION && d.MES_LIMPIO === m).reduce((s, d) => s + d.ASISTENTES, 0)), backgroundColor: colorInaug, ...opBarras });
                 if(activas.aecc) datasetsMensuales.push({ label: 'Eventos AECC', data: mesesOrden.map(m => f3Base.filter(d => d.MES_LIMPIO === m).reduce((s, d) => s + d.AECC, 0)), backgroundColor: colorAECC, ...opBarras });
@@ -515,7 +516,7 @@
                 actualizarGraficoConfig('asistentes', 'chartAsistentes', 'bar', mesesOrden, datasetsMensuales, true, manejarClicFiltro('mes'), false);
 
                 if (activas.comentadas) {
-                    let f1Mod1 = f1Base.filter(d => !d.ES_INAUGURACION);
+                    let f1Mod1 = f1Base.filter(d => !d.ES_INAUGURACION && !d.ES_ACTIVIDAD_EXTERNA);
                     if (filtrosGlobales.mes) f1Mod1 = f1Mod1.filter(d => d.MES_LIMPIO === filtrosGlobales.mes);
                     if (filtrosGlobales.comuna) f1Mod1 = f1Mod1.filter(d => d.COMUNA === filtrosGlobales.comuna);
                     if (filtrosGlobales.edad) f1Mod1 = f1Mod1.filter(d => d.EDAD === filtrosGlobales.edad);
@@ -545,7 +546,7 @@
                     let coloresDesc = labelsDesc.map(e => (filtrosGlobales.descriptor && filtrosGlobales.descriptor !== e) ? '#e0e0e0' : colorCom);
                     actualizarGraficoHorizontalScroll('descriptor', 'chartDescriptor', 'wrapperDescriptor', labelsDesc, labelsDesc.map(e => descMap[e]), coloresDesc, 'Asistentes', manejarClicFiltro('descriptor'));
 
-                    let f1Territorio = f1Base.filter(d => !d.ES_INAUGURACION);
+                    let f1Territorio = f1Base.filter(d => !d.ES_INAUGURACION && !d.ES_ACTIVIDAD_EXTERNA);
                     if (filtrosGlobales.mes) f1Territorio = f1Territorio.filter(d => d.MES_LIMPIO === filtrosGlobales.mes);
                     let comMap = {}; f1Territorio.forEach(d => { if (d.COMUNA !== 'Sin Registro' && d.COMUNA !== '') comMap[d.COMUNA] = (comMap[d.COMUNA] || 0) + d.ASISTENTES; });
                     let labelsCom = Object.keys(comMap).sort((a,b) => comMap[b] - comMap[a]);
