@@ -312,7 +312,7 @@
                 for (let k in fila) { if (k.trim() === 'M') mVal = parseInt(fila[k]) || 0; if (k.trim() === 'F') fVal = parseInt(fila[k]) || 0; }
                 let descriptor = fila['DESCRIPTOR DE GRUPO'] ? String(fila['DESCRIPTOR DE GRUPO']).trim() : 'Sin Registro';
                 let esInauguracion = descriptor.toLowerCase().includes('inauguraci');
-                let esActividadExterna = descriptor.toLowerCase().includes('actividad externa');
+                let esActividadExterna = descriptor.toLowerCase().includes('actividad externa') || descriptor.toLowerCase().includes('evento oa');
                 let latStr = String(fila['LATITUD'] || '').replace(',', '.'); let lonStr = String(fila['LONGITUD'] || '').replace(',', '.');
                 return {
                     FECHA_STR: fila['FECHA'] ? String(fila['FECHA']).trim() : '',
