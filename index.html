@@ -67,6 +67,27 @@
         
         .leyenda-colores { display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; font-size: 0.9em; flex-wrap: wrap; }
         .dot { height: 12px; width: 12px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle;}
+
+        .btn-tabla { padding: 10px 15px; cursor: pointer; background: #2980b9; color: white; border: none; border-radius: 5px; font-weight: bold; transition: background 0.3s; }
+        .btn-tabla:hover { background: #1f618d; }
+        .btn-exportar { padding: 8px 14px; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 5px; font-weight: bold; font-size: 0.85em; }
+        .btn-exportar:hover { background: #1e8449; }
+
+        .modal-fondo { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.55); justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .modal-contenido { background: white; width: 95%; max-width: 1200px; max-height: 85vh; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #2c3e50; color: white; gap: 15px; flex-wrap: wrap; }
+        .modal-header h3 { margin: 0; color: white; text-align: left; font-size: 1em; }
+        .modal-subtitulo { font-size: 0.8em; color: #dcdde1; margin-top: 4px; }
+        .modal-acciones { display: flex; gap: 10px; align-items: center; }
+        .btn-cerrar-modal { background: transparent; border: none; color: white; font-size: 26px; cursor: pointer; line-height: 1; padding: 0 6px; }
+        .modal-cuerpo { overflow: auto; padding: 15px 20px; flex: 1; }
+
+        .tabla-datos { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        .tabla-datos th { position: sticky; top: 0; background: #eef2f5; color: #2c3e50; text-align: left; padding: 10px 8px; border-bottom: 2px solid #ccc; z-index: 2; }
+        .tabla-datos td { padding: 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+        .tabla-datos tr:hover { background: #f8f9fa; }
+        .btn-popup-tabla { margin-top: 8px; padding: 5px 10px; background: #2c3e50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; width: 100%; }
+        .btn-popup-tabla:hover { background: #1a252f; }
     </style>
 </head>
 <body>
@@ -82,6 +103,8 @@
                     </select>
                 </div>
                 <button class="btn-reset" onclick="resetearFiltros()">Limpiar Filtros</button>
+                <button class="btn-reset" onclick="resetearFiltros()">Limpiar Filtros</button>
+                <button class="btn-tabla" onclick="abrirModalTablaGlobal()">📋 Ver como tabla</button>
             </div>
         </div>
         
@@ -208,6 +231,38 @@
         </div>
     </div>
 
+    <div id="modalTabla" class="modal-fondo" onclick="if(event.target === this) cerrarModalTabla()">
+        <div class="modal-contenido">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modalTitulo">Detalle de Registros</h3>
+                    <div id="modalSubtitulo" class="modal-subtitulo"></div>
+                </div>
+                <div class="modal-acciones">
+                    <button class="btn-exportar" onclick="descargarTablaCSV()">⬇️ Descargar CSV</button>
+                    <button class="btn-cerrar-modal" onclick="cerrarModalTabla()" title="Cerrar">&times;</button>
+                </div>
+            </div>
+            <div class="modal-cuerpo">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Institución</th>
+                            <th>Descripción</th>
+                            <th>Comuna</th>
+                            <th>Tipo</th>
+                            <th>Edad</th>
+                            <th>Descriptor</th>
+                            <th>Asistentes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaModal"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <script>
         // CONFIGURACIÓN GLOBAL
         Chart.register(ChartDataLabels);
@@ -231,6 +286,9 @@
         const colorAECC = '#16a085'; const colorOA = '#27ae60'; const colorRef = '#34495e'; const colorSem = '#d35400';
 
         let mapaInstancia = null; let capaMarcadores = null;
+        let registrosFiltradosActuales = [];
+        let gruposMapaActual = [];
+        let datosTablaActual = [];
 
         function obtenerColorTerritorioBase(nombreComuna) {
             let texto = String(nombreComuna).toUpperCase().trim();
@@ -257,6 +315,9 @@
                 let esInauguracion = descriptor.toLowerCase().includes('inauguraci');
                 let latStr = String(fila['LATITUD'] || '').replace(',', '.'); let lonStr = String(fila['LONGITUD'] || '').replace(',', '.');
                 return {
+                    FECHA_STR: fila['FECHA'] ? String(fila['FECHA']).trim() : '',
+                    DESCRIPCION: fila['DESCRIPCIÓN'] ? String(fila['DESCRIPCIÓN']).trim() : '',
+                    TIPO: fila['Tipo'] ? String(fila['Tipo']).trim() : '',
                     MES_LIMPIO: mesLimpio, ANIO: anioStr, ASISTENTES: parseInt(fila['NÚMERO TOTAL DE PERSONAS ASISTENTES']) || 0,
                     GRUPOS: parseInt(fila['NÚMERO DE GRUPOS POR INSTITUCIÓN U ORGANIZACIÓN COMUNITARIA']) || 0, M: mVal, F: fVal,
                     EDAD: fila['RANGO DE EDAD'] ? String(fila['RANGO DE EDAD']).trim() : 'Sin clasificar',
@@ -460,6 +521,7 @@
                     if (filtrosGlobales.comuna) f1Mod1 = f1Mod1.filter(d => d.COMUNA === filtrosGlobales.comuna);
                     if (filtrosGlobales.edad) f1Mod1 = f1Mod1.filter(d => d.EDAD === filtrosGlobales.edad);
                     if (filtrosGlobales.descriptor) f1Mod1 = f1Mod1.filter(d => d.DESCRIPTOR === filtrosGlobales.descriptor);
+                    registrosFiltradosActuales = f1Mod1;
 
                     let gruposMes = mesesOrden.map(m => f1Mod1.filter(d => d.MES_LIMPIO === m).reduce((s, d) => s + d.GRUPOS, 0));
                     actualizarGraficoBasico('grupos', 'chartGrupos', 'bar', mesesOrden, gruposMes, '#7f8c8d', 'Grupos', null);
@@ -534,15 +596,17 @@
                     let latNorm = d.LAT.toFixed(4);
                     let lonNorm = d.LON.toFixed(4);
                     let llave = latNorm + "_" + lonNorm + "_" + d.INSTITUCION;
-                    if (!agrupacion[llave]) agrupacion[llave] = { lat: d.LAT, lon: d.LON, inst: d.INSTITUCION, com: d.COMUNA, sum: 0 };
+                    if (!agrupacion[llave]) agrupacion[llave] = { lat: d.LAT, lon: d.LON, inst: d.INSTITUCION, com: d.COMUNA, sum: 0, registros: [] };
                     agrupacion[llave].sum += d.ASISTENTES;
+                    agrupacion[llave].registros.push(d);
                 }
             });
-            Object.values(agrupacion).forEach(p => {
+            gruposMapaActual = Object.values(agrupacion);
+            gruposMapaActual.forEach((p, idx) => {
                 let radio = Math.max(4, Math.sqrt(p.sum) * 1.2); let col = obtenerColorTerritorioBase(p.com);
                 if (filtrosGlobales.comuna && filtrosGlobales.comuna !== p.com) col = '#e0e0e0';
                 let marcador = L.circleMarker([p.lat, p.lon], { radius: radio, color: col, fillColor: col, fillOpacity: 0.7, weight: 1 });
-                marcador.bindPopup(`<div style="text-align:center;"><strong>${p.inst}</strong><br><span style="color:#7f8c8d;">${p.com}</span><hr style="margin:5px 0;"><strong style="color:${col}; font-size:16px;">${p.sum} Asistentes Totales</strong></div>`);
+                marcador.bindPopup(`<div style="text-align:center;"><strong>${escaparHTML(p.inst)}</strong><br><span style="color:#7f8c8d;">${escaparHTML(p.com)}</span><hr style="margin:5px 0;"><strong style="color:${col}; font-size:16px;">${p.sum} Asistentes Totales</strong><br><button class="btn-popup-tabla" onclick="abrirTablaDesdeMapa(${idx})">📋 Ver ${p.registros.length} registros</button></div>`);
                 capaMarcadores.addLayer(marcador);
             });
         }
@@ -627,6 +691,69 @@
             checkboxes.forEach(chk => chk.checked = true);
             procesarDatos(); 
         }
+
+        function escaparHTML(texto) {
+            return String(texto || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function abrirModalTablaGlobal() {
+            let contexto = document.getElementById('contextoComentadas').innerText;
+            mostrarModalTabla('Visitas Comentadas Filtradas', contexto, registrosFiltradosActuales);
+        }
+
+        function abrirTablaDesdeMapa(indice) {
+            let grupo = gruposMapaActual[indice];
+            if (!grupo) return;
+            let anioTexto = document.getElementById('selectorAnio').value === 'TODOS' ? 'Todos los años' : 'Año ' + document.getElementById('selectorAnio').value;
+            let subtitulo = `${grupo.com} | ${anioTexto}` + (filtrosGlobales.mes ? ` | Mes: ${filtrosGlobales.mes}` : '');
+            mostrarModalTabla(grupo.inst, subtitulo, grupo.registros);
+        }
+
+        function mostrarModalTabla(titulo, subtitulo, registros) {
+            datosTablaActual = registros;
+            let totalAsist = registros.reduce((s, r) => s + r.ASISTENTES, 0);
+            document.getElementById('modalTitulo').innerText = titulo;
+            document.getElementById('modalSubtitulo').innerText = `${subtitulo} — ${registros.length} registros (${totalAsist.toLocaleString()} asistentes)`;
+
+            const tbody = document.getElementById('cuerpoTablaModal');
+            if (registros.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#7f8c8d;">No hay registros para la selección actual.</td></tr>';
+            } else {
+                tbody.innerHTML = registros.map(r => `
+                    <tr>
+                        <td style="white-space:nowrap;">${escaparHTML(r.FECHA_STR)}</td>
+                        <td><strong>${escaparHTML(r.INSTITUCION)}</strong></td>
+                        <td>${escaparHTML(r.DESCRIPCION)}</td>
+                        <td style="white-space:nowrap;">${escaparHTML(r.COMUNA)}</td>
+                        <td>${escaparHTML(r.TIPO)}</td>
+                        <td style="white-space:nowrap;">${escaparHTML(r.EDAD)}</td>
+                        <td>${escaparHTML(r.DESCRIPTOR)}</td>
+                        <td style="text-align:right; font-weight:bold;">${r.ASISTENTES}</td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('modalTabla').style.display = 'flex';
+        }
+
+        function cerrarModalTabla() {
+            document.getElementById('modalTabla').style.display = 'none';
+        }
+
+        function descargarTablaCSV() {
+            if (!datosTablaActual.length) return;
+            const encabezados = ['Fecha', 'Institución', 'Descripción', 'Comuna', 'Tipo', 'Rango de Edad', 'Descriptor', 'Asistentes'];
+            const filas = datosTablaActual.map(r => [
+                r.FECHA_STR, r.INSTITUCION, r.DESCRIPCION, r.COMUNA, r.TIPO, r.EDAD, r.DESCRIPTOR, r.ASISTENTES
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const csv = '\uFEFF' + [encabezados.join(','), ...filas].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(blob);
+            enlace.download = 'registros_filtrados_mcns.csv';
+            enlace.click();
+        }
+
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarModalTabla(); });
     </script>
 </body>
 </html>
